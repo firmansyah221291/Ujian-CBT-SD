@@ -1,40 +1,7 @@
-/// <reference types="node" />
 import { GoogleGenAI, Type } from '@google/genai';
 
-interface VercelReq {
-  method?: string;
-  headers: Record<string, string | string[] | undefined>;
-  body?: {
-    pdfBase64?: string;
-    mimeType?: string;
-    defaultSubject?: string;
-    targetTypes?: string[];
-  };
-}
-
-interface VercelRes {
-  status: (code: number) => VercelRes;
-  json: (data: unknown) => void;
-}
-
-interface GeneratedQuestionSchemaItem {
-  tipe: string;
-  pertanyaan: string;
-  bobot: number;
-  options?: string[];
-  correctIndex?: number;
-  correctIndices?: number[];
-  statements?: string[];
-  statementAnswers?: string[];
-  leftItems?: string[];
-  rightItems?: string[];
-  matchingPairs?: number[];
-  acceptedAnswers?: string[];
-  rubric?: string;
-}
-
-function normalizeToRawQuestion(item: GeneratedQuestionSchemaItem, index: number) {
-  const rawType = String(item.tipe || 'PG')
+function normalizeToRawQuestion(item, index) {
+  const rawType = String(item?.tipe || 'PG')
     .trim()
     .toUpperCase()
     .replace(/\s+/g, '_');
@@ -47,20 +14,20 @@ function normalizeToRawQuestion(item: GeneratedQuestionSchemaItem, index: number
   else if (rawType.includes('ISIAN')) tipe = 'ISIAN_SINGKAT';
   else if (rawType.includes('URAIAN') || rawType === 'ESAI') tipe = 'URAIAN';
 
-  const bobot = Number(item.bobot) > 0 ? Number(item.bobot) : tipe === 'URAIAN' ? 10 : 5;
+  const bobot = Number(item?.bobot) > 0 ? Number(item.bobot) : tipe === 'URAIAN' ? 10 : 5;
   let opsiData = '{}';
   let kunciData = '{}';
 
   if (tipe === 'PG') {
     const options =
-      Array.isArray(item.options) && item.options.length >= 2
+      Array.isArray(item?.options) && item.options.length >= 2
         ? item.options.slice(0, 4)
         : ['Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D'];
     while (options.length < 4) {
       options.push(`Pilihan ${String.fromCharCode(65 + options.length)}`);
     }
     const correctIndex =
-      typeof item.correctIndex === 'number' &&
+      typeof item?.correctIndex === 'number' &&
       item.correctIndex >= 0 &&
       item.correctIndex < options.length
         ? item.correctIndex
@@ -69,11 +36,11 @@ function normalizeToRawQuestion(item: GeneratedQuestionSchemaItem, index: number
     kunciData = JSON.stringify({ correctIndex });
   } else if (tipe === 'PG_KOMPLEKS' || tipe === 'PILIHAN_LEBIH_DARI_SATU') {
     const options =
-      Array.isArray(item.options) && item.options.length >= 2
+      Array.isArray(item?.options) && item.options.length >= 2
         ? item.options
         : ['Pernyataan 1', 'Pernyataan 2', 'Pernyataan 3', 'Pernyataan 4'];
     const correctIndices =
-      Array.isArray(item.correctIndices) && item.correctIndices.length > 0
+      Array.isArray(item?.correctIndices) && item.correctIndices.length > 0
         ? item.correctIndices.filter(
             (n) => typeof n === 'number' && n >= 0 && n < options.length
           )
@@ -84,26 +51,26 @@ function normalizeToRawQuestion(item: GeneratedQuestionSchemaItem, index: number
     });
   } else if (tipe === 'BENAR_SALAH') {
     const statements =
-      Array.isArray(item.statements) && item.statements.length > 0
+      Array.isArray(item?.statements) && item.statements.length > 0
         ? item.statements
         : ['Pernyataan pertama', 'Pernyataan kedua'];
     const answers = statements.map((_, idx) => {
-      const val = String(item.statementAnswers?.[idx] ?? 'Benar').toLowerCase();
+      const val = String(item?.statementAnswers?.[idx] ?? 'Benar').toLowerCase();
       return val.includes('salah') ? 'Salah' : 'Benar';
     });
     opsiData = JSON.stringify({ statements });
     kunciData = JSON.stringify({ answers });
   } else if (tipe === 'MENJODOHKAN') {
     const left =
-      Array.isArray(item.leftItems) && item.leftItems.length > 0
+      Array.isArray(item?.leftItems) && item.leftItems.length > 0
         ? item.leftItems
         : ['Bagian A', 'Bagian B'];
     const right =
-      Array.isArray(item.rightItems) && item.rightItems.length >= left.length
+      Array.isArray(item?.rightItems) && item.rightItems.length >= left.length
         ? item.rightItems
-        : [...left.map((_, i) => `Pasangan ${i + 1}`)];
+        : left.map((_, i) => `Pasangan ${i + 1}`);
     const pairs = left.map((_, idx) => {
-      const p = item.matchingPairs?.[idx];
+      const p = item?.matchingPairs?.[idx];
       return typeof p === 'number' && p >= 0 && p < right.length
         ? p
         : idx % right.length;
@@ -112,7 +79,7 @@ function normalizeToRawQuestion(item: GeneratedQuestionSchemaItem, index: number
     kunciData = JSON.stringify({ pairs });
   } else if (tipe === 'ISIAN_SINGKAT') {
     const acceptedAnswers =
-      Array.isArray(item.acceptedAnswers) && item.acceptedAnswers.length > 0
+      Array.isArray(item?.acceptedAnswers) && item.acceptedAnswers.length > 0
         ? item.acceptedAnswers.map((s) => String(s).trim()).filter(Boolean)
         : ['Jawaban'];
     opsiData = JSON.stringify({ hint: 'Tulis jawaban singkat dengan tepat' });
@@ -120,14 +87,14 @@ function normalizeToRawQuestion(item: GeneratedQuestionSchemaItem, index: number
   } else {
     opsiData = JSON.stringify({ guide: 'Jelaskan jawabanmu dengan kalimat yang jelas' });
     kunciData = JSON.stringify({
-      rubric: item.rubric || 'Sesuai pemahaman konsep dasar kelas 4 SD.',
+      rubric: item?.rubric || 'Sesuai pemahaman konsep dasar kelas 4 SD.',
     });
   }
 
   return {
     no: index + 1,
     tipe,
-    pertanyaan: String(item.pertanyaan || '').trim(),
+    pertanyaan: String(item?.pertanyaan || '').trim(),
     opsiData,
     kunciData,
     bobot,
@@ -157,14 +124,14 @@ const QUESTION_RESPONSE_SCHEMA = {
   },
 };
 
-export default async function handler(req: VercelReq, res: VercelRes) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method Not Allowed' });
     return;
   }
 
   try {
-    const rawHeader = req.headers['x-gemini-api-key'];
+    const rawHeader = req.headers?.['x-gemini-api-key'];
     const headerKey = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
     const apiKey = headerKey?.trim() || process.env.GEMINI_API_KEY?.trim();
 
@@ -176,7 +143,9 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       return;
     }
 
-    const { pdfBase64, mimeType, defaultSubject, targetTypes } = req.body ?? {};
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    const { pdfBase64, mimeType, defaultSubject, targetTypes } = body;
+
     if (!pdfBase64) {
       res.status(400).json({ error: 'File PDF tidak ditemukan dalam permintaan.' });
       return;
@@ -222,7 +191,7 @@ Aturan Ekstraksi:
     });
 
     const rawText = (response.text ?? '[]').trim();
-    const parsed = JSON.parse(rawText) as GeneratedQuestionSchemaItem[];
+    const parsed = JSON.parse(rawText);
     const questions = Array.isArray(parsed)
       ? parsed.map((item, idx) => normalizeToRawQuestion(item, idx))
       : [];
