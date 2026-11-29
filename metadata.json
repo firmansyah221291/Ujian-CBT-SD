@@ -1,0 +1,8 @@
+{
+  "name": "CBT Kelas 4 SD — Ujian Semester Ganjil",
+  "description": "Aplikasi Computer-Based Test (CBT) Kelas 4 SD terhubung real-time dengan Google Spreadsheet melalui Google Apps Script serta manajemen bank soal AKM dan Kurikulum Merdeka.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
